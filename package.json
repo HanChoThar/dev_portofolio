@@ -1,0 +1,24 @@
+{
+  "name": "dev-portfolio",
+  "private": true,
+  "version": "1.0.0",
+  "type": "module",
+  "scripts": {
+    "dev": "vite",
+    "seo": "node scripts/generate-seo.mjs",
+    "build": "npm run seo && vite build",
+    "verify": "node scripts/verify.mjs",
+    "check": "npm run build && npm run verify",
+    "check:release": "npm run build && node scripts/verify.mjs --release",
+    "preview:cf": "npm run build && wrangler pages dev dist"
+  },
+  "dependencies": {
+    "three": "^0.188.0"
+  },
+  "devDependencies": {
+    "@tailwindcss/vite": "^4.3.5",
+    "tailwindcss": "^4.3.5",
+    "vite": "^8.4.6",
+    "wrangler": "^4.172.1"
+  }
+}
