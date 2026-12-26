@@ -6,7 +6,7 @@ Handoff log between agents. Read this after `AGENTS.md` and `PRD.md`. Update rul
 
 - **Phase:** Full static implementation complete with placeholder content; release blocked on real content
 - **Last updated:** 2026-12-26
-- **Working:** All PRD sections render to static HTML at build time; theme switch is a squishy liquid-glass pill toggle (dark/light, hero included) with system-preference default and persistence; site buttons, cards and chips use a liquid-glass treatment (translucent gradients, backdrop blur/saturate, sheen, inset highlights); Particle Field Three.js background auto-starts after idle (no floating menu/button), with reduced-motion, visibility and WebGL-fallback handling; small steady cursor-following gradient glow and scroll-driven gradient glow on coarse-pointer (mobile) views; CSS scroll-driven progress bar and staggered scroll reveals; project filters, case study `<dialog>` (bottom sheet on mobile), copy email, counter UI; SEO generation and verification scripts; locally generated placeholder art (halo portrait, particle/ribbon/orb project thumbnails, OG image).
+- **Working:** All PRD sections render to static HTML at build time; theme switch is a squishy liquid-glass pill toggle (dark/light, hero included) with system-preference default and persistence; site buttons, cards and chips use a liquid-glass treatment (translucent gradients, backdrop blur/saturate, sheen, inset highlights); Particle Field Three.js background auto-starts after idle (no floating menu/button), with reduced-motion, visibility and WebGL-fallback handling; small steady cursor-following gradient glow and scroll-driven gradient glow on coarse-pointer (mobile) views; CSS scroll-driven progress bar and staggered scroll reveals; project filters, case study `<dialog>` (bottom sheet on mobile), copy email, counter UI; SEO generation and verification scripts; Cloudflare Web Analytics beacon via manual snippet in `index.html`; locally generated placeholder art (halo portrait, particle/ribbon/orb project thumbnails, OG image).
 - **In progress:** None
 - **Broken or blocked:** `npm run check:release` fails by design because `src/data/` still holds `PLACEHOLDER` values and `site.url` is `example.com`; placeholder images (avatar, thumbnails, OG image) and favicon must be replaced.
 - **Last `npm run check`:** Passed on 2026-12-26
@@ -16,7 +16,7 @@ Handoff log between agents. Read this after `AGENTS.md` and `PRD.md`. Update rul
 
 | File | Responsibility | Key exports / used by |
 |---|---|---|
-| `index.html` | Shell with `<!--app-head-->`, `<!--app-body-->` tokens and module entry | Vite, `transformIndexHtml` |
+| `index.html` | Shell with `<!--app-head-->`, `<!--app-body-->` tokens, module entry and the manual Cloudflare Web Analytics beacon snippet before `</body>` | Vite, `transformIndexHtml` |
 | `vite.config.js` | Tailwind plugin, build-time render plugin, `_build` assets dir, no asset inlining | Vite build, `src/render/index.js` |
 | `package.json` / `.nvmrc` | Scripts from AGENTS, deps (`three`, `vite`, `tailwindcss`, `@tailwindcss/vite`, `wrangler`), Node 22 | npm scripts |
 | `src/data/site.js` | Site URL, title, description, locale, OG image path | `render/head.js`, `scripts/generate-seo.mjs` |
@@ -39,8 +39,9 @@ Handoff log between agents. Read this after `AGENTS.md` and `PRD.md`. Update rul
 | `src/effects/particles.js` | Particle Field effect (only background effect) | `manager.js` dynamic import |
 | `src/styles/main.css` | Tailwind v4 import, dark/light token overrides and component variables, glass button/card/chip styles (`liquid-btn`, `liquid-card`, `liquid-chip`), squishy liquid-glass toggle switch, theme-aware hero backdrop/scrim/avatar shadow, canvas fade opacity, scroll progress bar, small cursor/scroll glow layers, dialog (bottom sheet ≤640px), filter buttons, reveal stagger, reduced-motion rules | `src/main.js` |
 | `scripts/generate-seo.mjs` | Writes `public/sitemap.xml` and `public/robots.txt` from `site.js` | `npm run seo` / `build` |
-| `scripts/verify.mjs` | Copied from AGENTS; CSP/SEO/placeholder verification | `npm run verify` / `check` |
-| `public/_headers` | Cloudflare Pages CSP and security headers from AGENTS | copied to `dist/_headers` |
+| `scripts/verify.mjs` | From AGENTS; CSP/SEO/placeholder verification, with the single Cloudflare Web Analytics script tag allowed as an external resource | `npm run verify` / `check` |
+| `public/_headers` | Cloudflare Pages CSP (allows only the two Cloudflare Web Analytics origins beyond `'self'`) and security headers from AGENTS | copied to `dist/_headers` |
+| `wrangler.jsonc` | Local Pages config created by owner; `assets.directory` points at `./dist`; `compatibility_date` pinned to `2026-12-21` (newest supported by the installed workerd) | `wrangler pages dev` |
 | `public/assets/*`, `public/favicon.svg` | Placeholder art: halo portrait avatar (800×1000 webp), particle constellation / fluid ribbon / aura orb project thumbs (1600×1000 webp), OG jpg (1200×630), SVG favicon | HTML templates |
 
 ## Logic notes
@@ -59,6 +60,7 @@ Handoff log between agents. Read this after `AGENTS.md` and `PRD.md`. Update rul
 - **Reveal targets:** `sectionHead()` blocks (About/Skills/Projects/Contact headings), skill list items, project cards, the About text column and the Contact email block carry `data-reveal`; `ui/reveal.js` adds `is-visible` with the existing nth-child delay rules.
 - **Liquid glass components:** `BTN_PRIMARY`, `BTN_SECONDARY`, `BTN_SMALL`, filter chips, the dialog close button and the copy button use `.liquid-btn` (+ `.liquid-btn--primary` for the main CTA); tags use `.liquid-chip`; skill and project cards use `.liquid-card`. They combine translucent theme-variable gradients (`--glass-*`), `backdrop-filter: blur() saturate()`, a `::before` sheen layer, inset top highlights/shadows, springy hover lift (only under `prefers-reduced-motion: no-preference`) and `:active` press scale. Both themes define their own glass/border/shadow/toggle variables. Do not write `-webkit-backdrop-filter` next to the standard property in source: Lightning CSS then emits only the prefixed one and Chrome ignores it; let the build add prefixes.
 - **Gradient glows:** `.cursor-glow` is a fixed, pointer-events-none overlay with two small radial gradients (15 rem and 11 rem). On fine pointers it is active from load at a default position; `pointermove`/`pointerdown` (also touch drags and taps) update `--glow-x`/`--glow-y` directly (rAF-coalesced, no easing lag) so the glow stays steady under the pointer. `.scroll-glow` is a second fixed gradient layer that only renders on `(pointer: coarse)` devices where scroll-driven animations are supported: it drifts, rotates and scales via `animation-timeline: scroll(root block)` (no JS). Under reduced motion both layers are `display: none` and the rAF loop is cancelled; JS state does not restart it. Glow colours are CSS variables (`--glow-color-a/b`) with light overrides.
+- **Analytics:** `index.html` carries the Cloudflare Web Analytics manual snippet (`type="module"`, `src="https://static.cloudflareinsights.com/beacon.min.js"`, `data-cf-beacon` token) as the last element before `</body>`. CSP allows exactly `https://static.cloudflareinsights.com` in `script-src` and `https://cloudflareinsights.com` in `connect-src`; `verify.mjs` permits only that exact script tag as an external resource. Dashboard automatic injection stays off to avoid double counting.
 - **CSP compliance:** no inline `<style>`, `style=` attributes, inline executable scripts or HTML containing styles; the only inline script is the JSON-LD data block. Menu/dialog/theme state uses classes, attributes and `textContent`/DOM properties. Fonts use a system stack (no CDN, no font files yet).
 
 ## Decisions
@@ -79,14 +81,25 @@ Handoff log between agents. Read this after `AGENTS.md` and `PRD.md`. Update rul
 | 2026-12-26 | Cursor glow (pointer follow) + mobile scroll glow implemented as fixed CSS gradient layers with JS only for pointer coordinates | Adds the requested gradient motion without third-party code or CSP risk; scroll layer is pure CSS scroll-driven and mobile-only, both hidden under reduced motion. |
 | 2026-12-26 | Liquid-glass styling for buttons, cards, chips and the theme switch | User asked for a squishy liquid-glass switch and liquid-glass buttons site-wide; implemented with CSS variables and backdrop-filter, no new dependencies. |
 | 2026-12-26 | Cursor glow shrunk to 15 rem/11 rem and changed from eased lerp to direct rAF-coalesced tracking | User asked for a smaller, steady cursor gradient. |
+| 2026-12-26 | Owner-approved override: allow the Cloudflare Web Analytics beacon (script + RUM endpoint) | User supplied the snippet and chose "Override rules and add it"; AGENTS/PRD/verify were updated to match so the docs and code agree. Only the two Cloudflare origins are permitted. |
+| 2026-12-26 | `wrangler.jsonc` `compatibility_date` lowered from `2026-12-26` to `2026-12-21` | Installed workerd rejects dates newer than 2026-12-21, which stopped `npm run preview:cf` from starting. |
 
 ## Known issues
 
 - Release verification fails until placeholder data and media are replaced (expected).
 - Real-device performance, Lighthouse and Observatory scores have not been measured.
 - Placeholder images are synthetic procedural art, not real photos or real project work; the avatar has no EXIF (generated locally, metadata stripped from WebP via cwebp `-metadata none`).
+- Cloudflare Web Analytics adds two third-party CSP origins now allowed by owner approval; the RUM XHR logs a CORS error against `http://127.0.0.1:8788` in local preview (Cloudflare's CORS allowlist expects a real domain), so analytics delivery can only be confirmed on the deployed production domain.
 
 ## Change log
+
+### 2026-12-26: Add Cloudflare Web Analytics beacon (approved CSP override)
+- Changed: Inserted the manual Cloudflare Web Analytics snippet (token `7ee1…acca`, `https://static.cloudflareinsights.com/beacon.min.js`) as the last element before `</body>` in `index.html`; CSP in `public/_headers` now allows `https://static.cloudflareinsights.com` in `script-src` and `https://cloudflareinsights.com` in `connect-src`; `scripts/verify.mjs` permits only that exact external script tag; `AGENTS.md` and `PRD.md` updated to document the single exception (scripts rule, no-analytics rule, CSP origins and verify.mjs listing).
+- Why: Owner asked to add the snippet and explicitly chose to override the no-third-party / no-analytics rules that conflicted with it.
+- Files: `index.html`, `public/_headers`, `scripts/verify.mjs`, `AGENTS.md`, `PRD.md`, `wrangler.jsonc`, `PROGRESS.md`.
+- Logic: Analytics tag is static in the built HTML and survives Vite unchanged. `verify.mjs` computes `analytics` for the exact beacon script and skips only that tag in the external-resource check; all other external tags still fail.
+- Verified: `npm run check` passed (build + "Verification passed"); `npm run check:release` fails only on the existing PLACEHOLDER/example.com content, no external-resource error. `wrangler pages dev dist` served the updated CSP; headless Chrome saw the beacon script as the last body element with the correct token, beacon script returned HTTP 200 and the RUM request reached `cloudflareinsights.com` (HTTP 200); no CSP-violation console errors (local preview logs a CORS error on the RUM XHR because Cloudflare's allowlist does not match `http://127.0.0.1:8788`). Also lowered `wrangler.jsonc` `compatibility_date` to `2026-12-21` because the installed workerd rejects `2026-12-26`, which had blocked `npm run preview:cf`.
+- Follow-up: Confirm analytics hits in the Cloudflare dashboard after deploying to the real domain; `wrangler.jsonc` project name is spelled `dev-portofolio` (owner's choice, left untouched).
 
 ### 2026-12-26: Sync `package-lock.json` so `npm ci` succeeds
 - Changed: Ran `npm install` to resync `package-lock.json` with `package.json` (lock entries for `@types/node` and `undici-types` updated from 18.19.130/5.26.5 to 26.6.12/8.9.0); no `package.json` changes.

@@ -13,7 +13,7 @@ A single-page portfolio for an animation developer. It shows animation and 3D sk
 - **Signature feature:** a floating menu that switches between real-time Three.js effects (Particle Field, Morphing Mesh, Fluid Wave) or pauses them.
 - **How it works:** content in `src/data/` is rendered to static HTML at build time; JavaScript adds interaction and 3D on top; Cloudflare Pages serves `dist/`.
 - **Priorities, in order:** security, accessibility and readable content, performance, visual effects.
-- **Not included:** backend, database, CMS, contact form, analytics.
+- **Not included:** backend, database, CMS, contact form. Analytics is limited to the Cloudflare Web Analytics beacon (manual snippet in `index.html`).
 
 | Document | Purpose |
 |---|---|
@@ -42,7 +42,7 @@ A single-page portfolio for an animation developer. It shows animation and 3D sk
 | Hosting | Cloudflare Pages, output `dist/`. No backend, database or Functions |
 
 - Use the latest stable releases at setup, commit `package-lock.json`, and pin Node LTS in `.nvmrc`.
-- NEVER load scripts, styles or fonts from a CDN. Install through npm and self-host fonts.
+- NEVER load scripts, styles or fonts from a CDN. Install through npm and self-host fonts. **One exception:** the Cloudflare Web Analytics beacon (`https://static.cloudflareinsights.com/beacon.min.js`) in `index.html`.
 
 ## 3. Structure
 
@@ -83,7 +83,7 @@ Vite copies this file to `dist/_headers`.
 
 ```
 /*
-  Content-Security-Policy: default-src 'none'; script-src 'self'; style-src 'self'; img-src 'self' blob: data:; font-src 'self'; connect-src 'self'; media-src 'self'; worker-src 'self' blob:; manifest-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'; frame-ancestors 'none'; upgrade-insecure-requests
+  Content-Security-Policy: default-src 'none'; script-src 'self' https://static.cloudflareinsights.com; style-src 'self'; img-src 'self' blob: data:; font-src 'self'; connect-src 'self' https://cloudflareinsights.com; media-src 'self'; worker-src 'self' blob:; manifest-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'; frame-ancestors 'none'; upgrade-insecure-requests
   Strict-Transport-Security: max-age=63072000; includeSubDomains
   X-Content-Type-Options: nosniff
   X-Frame-Options: DENY
@@ -108,6 +108,7 @@ Vite copies this file to `dist/_headers`.
 ### 5.2 CSP rules
 
 - NEVER add `'unsafe-inline'`, `'unsafe-eval'`, `'wasm-unsafe-eval'`, wildcards or third-party origins.
+- **One exception:** Cloudflare Web Analytics origins — `https://static.cloudflareinsights.com` in `script-src` and `https://cloudflareinsights.com` in `connect-src`. Nothing else may be added to the CSP.
 - NEVER write `<style>`, `style=""`, `on*=""` handlers, `javascript:` URLs or executable inline `<script>`.
 - **One exception:** `<script type="application/ld+json">` is a non-executing data block and is allowed.
 - From JS, use `classList`, `element.style.x = …` or `style.setProperty()`. NEVER use `setAttribute('style', …)` or inject markup containing styles. Libraries may set styles through these DOM properties at runtime.
@@ -131,7 +132,7 @@ Keep these **off**, because they rewrite pages or inject scripts that the CSP bl
 
 - Rocket Loader
 - Email Address Obfuscation (it also rewrites `mailto:` links)
-- Automatic Web Analytics injection
+- Automatic Web Analytics injection (the manual snippet in `index.html` is used instead, to avoid double counting)
 - Zaraz
 - Bot features that use JavaScript Detections
 
@@ -245,8 +246,10 @@ for (const file of files.filter((f) => f.endsWith('.html'))) {
   for (const tag of tags) {
     if (/\s(style|on[a-z]+)\s*=/i.test(tag)) errors.push(`${file}: inline attribute in ${tag}`);
     if (/javascript:/i.test(tag)) errors.push(`${file}: javascript: URL`);
-    const external = /\ssrc\s*=\s*["'](https?:)?\/\//i.test(tag) ||
-      (/^<link\b/i.test(tag) && /stylesheet|preload/i.test(tag) && /href\s*=\s*["'](https?:)?\/\//i.test(tag));
+    const analytics = /^<script\b/i.test(tag) &&
+      /\ssrc\s*=\s*["']https:\/\/static\.cloudflareinsights\.com\/beacon\.min\.js["']/i.test(tag);
+    const external = !analytics && (/\ssrc\s*=\s*["'](https?:)?\/\//i.test(tag) ||
+      (/^<link\b/i.test(tag) && /stylesheet|preload/i.test(tag) && /href\s*=\s*["'](https?:)?\/\//i.test(tag)));
     if (external) errors.push(`${file}: external resource ${tag}`);
   }
 }

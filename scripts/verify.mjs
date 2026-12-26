@@ -28,8 +28,10 @@ for (const file of files.filter((f) => f.endsWith('.html'))) {
   for (const tag of tags) {
     if (/\s(style|on[a-z]+)\s*=/i.test(tag)) errors.push(`${file}: inline attribute in ${tag}`);
     if (/javascript:/i.test(tag)) errors.push(`${file}: javascript: URL`);
-    const external = /\ssrc\s*=\s*["'](https?:)?\/\//i.test(tag) ||
-      (/^<link\b/i.test(tag) && /stylesheet|preload/i.test(tag) && /href\s*=\s*["'](https?:)?\/\//i.test(tag));
+    const analytics = /^<script\b/i.test(tag) &&
+      /\ssrc\s*=\s*["']https:\/\/static\.cloudflareinsights\.com\/beacon\.min\.js["']/i.test(tag);
+    const external = !analytics && (/\ssrc\s*=\s*["'](https?:)?\/\//i.test(tag) ||
+      (/^<link\b/i.test(tag) && /stylesheet|preload/i.test(tag) && /href\s*=\s*["'](https?:)?\/\//i.test(tag)));
     if (external) errors.push(`${file}: external resource ${tag}`);
   }
 }

@@ -10,7 +10,7 @@ A fast, static, single-page portfolio that shows animation and 3D skill and lead
 
 **Success:** a visitor understands who you are within 5 seconds, reaches a project in one click, and can contact you without a form.
 
-**Out of scope:** backend, database, CMS, contact form, authentication, analytics, blog, multiple languages.
+**Out of scope:** backend, database, CMS, contact form, authentication, blog, multiple languages. Analytics is limited to the Cloudflare Web Analytics beacon in `index.html`.
 
 **Page order:** Header, Hero, About, Skills, Projects, Contact, Footer. The header links to each section and there is a "Skip to content" link.
 
