@@ -88,6 +88,13 @@ Handoff log between agents. Read this after `AGENTS.md` and `PRD.md`. Update rul
 
 ## Change log
 
+### 2026-12-26: Sync `package-lock.json` so `npm ci` succeeds
+- Changed: Ran `npm install` to resync `package-lock.json` with `package.json` (lock entries for `@types/node` and `undici-types` updated from 18.19.130/5.26.5 to 26.6.12/8.9.0); no `package.json` changes.
+- Why: `npm ci` failed with EUSAGE because the lock file was out of sync with the dependency ranges (missing `@types/node@26.6.12` and `undici-types@8.9.0`).
+- Files: `package-lock.json`, `PROGRESS.md`.
+- Verified: Deleted `node_modules` and ran `npm ci` (exit 0, 115 packages, 0 vulnerabilities) followed by `npm run check` (build + "Verification passed").
+- Follow-up: None.
+
 ### 2026-12-26: Fix "Back to top" link
 - Changed: Moved the `#top` anchor from the sticky `<header>` to an empty `<span id="top" aria-hidden="true"></span>` placed at the very start of the body (before the skip link and header).
 - Why: The header is sticky, so the browser considered `#top` already in view at the top of the viewport and clicks on "Back to top" did not scroll.
